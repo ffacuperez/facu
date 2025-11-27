@@ -1,0 +1,163 @@
+{% extends 'base.html' %}
+
+{% block title %}Reservar cancha{% endblock %}
+
+{% block content %}
+  <div class="py-4">
+    <h1 class="mb-4">Reservar Cancha</h1>
+
+    <div class="card mb-4">
+      <div class="card-body">
+        <form id="reserva-form">
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label class="form-label">Cliente</label>
+              <input type="text" id="buscar-cliente" class="form-control mb-2" placeholder="Buscar por apellido...">
+              
+              <!-- Tarjeta de cliente seleccionado -->
+              <div id="cliente-seleccionado-card" class="card mb-2" style="display:none;">
+                <div class="card-body p-2 bg-success text-white">
+                  <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                      <small>✓ Seleccionado:</small>
+                      <div id="cliente-seleccionado-nombre" class="fw-bold"></div>
+                    </div>
+                    <button type="button" id="btn-cambiar-cliente" class="btn btn-sm btn-light">
+                      Cambiar
+                    </button>
+                  </div>
+                </div>
+              </div>
+              
+              <div id="clientes-list" class="list-group" style="max-height: 200px; overflow-y: auto; border: 1px solid #dee2e6; border-radius: 0.25rem;">
+                <div class="list-group-item text-muted">Cargando clientes...</div>
+              </div>
+              <input type="hidden" id="select-cliente" required>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Deporte</label>
+              <select id="select-deporte" class="form-select" required>
+                <option value="">Seleccionar deporte...</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Cancha</label>
+              <select id="select-cancha" class="form-select" required disabled>
+                <option value="">Seleccionar cancha...</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Fecha</label>
+              <input type="date" id="fecha" class="form-control" required>
+              <small class="text-muted">Máximo 1 mes de anticipación</small>
+            </div>
+
+            <div class="col-12">
+              <label class="form-label">Horario disponible</label>
+              <div id="slots-list" class="d-flex gap-2 flex-wrap" style="display:none;"></div>
+              <div id="slots-msg" class="text-muted small mt-2">Seleccione una cancha y una fecha para ver horarios disponibles.</div>
+              <input type="hidden" id="hora_inicio" name="hora_inicio">
+              <input type="hidden" id="hora_fin" name="hora_fin">
+            </div>
+
+            <div class="col-12" id="msg-iluminacion-container">
+              <div id="msg-iluminacion-obligatoria" class="alert alert-warning py-2 px-3 mt-2" style="display:none;">
+                ⚠️ <strong>Iluminación obligatoria</strong> para reservas desde las 18:00. Se agregará automáticamente al total.
+              </div>
+            </div>
+
+            <div class="col-12">
+              <h5>Seleccionar servicios adicionales</h5>
+              <div id="servicios-section" style="display:none;">
+                <div id="servicios-list" class="d-flex gap-3 flex-wrap"></div>
+              </div>
+              <div id="servicios-disabled-msg" class="text-muted">Seleccione una cancha para activar la opción de servicios.</div>
+              <div class="mt-3">
+                <label class="form-label">Total a pagar</label>
+                <div class="input-group mb-2">
+                  <span class="input-group-text">$</span>
+                  <input type="text" id="precio-total" class="form-control" value="0.00" readonly>
+                </div>
+                <small class="text-muted">El pago debe realizarse de manera presencial el día de la reserva.</small>
+              </div>
+
+              <div class="d-flex justify-content-end mt-3">
+                <button id="btn-confirmar" type="submit" class="btn btn-primary" disabled>Confirmar reserva</button>
+              </div>
+          </div>
+        </form>
+
+        <!-- Modal de confirmación con resumen -->
+        <div class="modal fade" id="modalResumen" tabindex="-1">
+          <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content shadow-lg">
+              <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title"><i class="bi bi-check-circle"></i> Resumen de la Reserva</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+              </div>
+              <div class="modal-body p-4" style="max-height: 65vh; overflow-y: auto;">
+                <div class="alert alert-info mb-3">
+                  <strong>📋 Revise los datos antes de confirmar.</strong> Puede cerrar este resumen y modificar cualquier campo del formulario.
+                </div>
+                
+                <table class="table table-borderless mb-3">
+                  <tbody>
+                    <tr>
+                      <th width="30%" class="text-end text-muted">Cliente:</th>
+                      <td id="resumen-cliente" class="fw-bold fs-6"></td>
+                    </tr>
+                    <tr>
+                      <th class="text-end text-muted">Deporte:</th>
+                      <td id="resumen-deporte" class="fs-6"></td>
+                    </tr>
+                    <tr>
+                      <th class="text-end text-muted">Cancha:</th>
+                      <td id="resumen-cancha" class="fs-6"></td>
+                    </tr>
+                    <tr>
+                      <th class="text-end text-muted">Fecha:</th>
+                      <td id="resumen-fecha" class="fs-6"></td>
+                    </tr>
+                    <tr>
+                      <th class="text-end text-muted">Horario:</th>
+                      <td id="resumen-horario" class="fw-bold text-primary fs-6"></td>
+                    </tr>
+                    <tr>
+                      <th class="text-end text-muted">Servicios:</th>
+                      <td id="resumen-servicios" class="fs-6"></td>
+                    </tr>
+                  </tbody>
+                </table>
+                
+                <div class="alert alert-success mb-3">
+                  <div class="d-flex justify-content-between align-items-center">
+                    <strong class="fs-5">Total a pagar:</strong>
+                    <span id="resumen-total" class="fw-bold fs-3 text-success"></span>
+                  </div>
+                </div>
+                
+                <div class="alert alert-warning mb-0">
+                  <strong>⚠️ Importante:</strong> El pago debe realizarse de manera presencial el día de la reserva.
+                </div>
+              </div>
+              <div class="modal-footer bg-light">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                  <i class="bi bi-pencil"></i> Modificar datos
+                </button>
+                <button type="button" class="btn btn-success px-4 py-2" id="btn-confirmar-final">
+                  <i class="bi bi-check-circle-fill"></i> Confirmar y crear reserva
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="result" class="my-3"></div>
+      </div>
+    </div>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/reservar.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,648 @@
+{% extends 'base.html' %}
+
+{% block title %}Reportes - Reservas{% endblock %}
+
+{% block head_extra %}
+  <style>
+    .chart-card { 
+      min-height: 380px; 
+      margin-bottom: 20px;
+    }
+    .report-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .report-title-row {
+      flex: 1;
+    }
+    .report-controls-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    .stat-box {
+      padding: 15px;
+      border-radius: 8px;
+      text-align: center;
+      margin-bottom: 15px;
+    }
+    .stat-box h3 {
+      font-size: 2rem;
+      margin: 0;
+      font-weight: bold;
+    }
+    .stat-box p {
+      margin: 5px 0 0 0;
+      color: #666;
+      font-size: 0.9rem;
+    }
+  </style>
+{% endblock %}
+
+{% block content %}
+  <div class="py-4">
+    <h1 class="mb-4">📊 Reportes y Estadísticas</h1>
+
+    <!-- Estadísticas generales -->
+    <div class="row mb-4">
+      <div class="col-md-3">
+        <div class="stat-box bg-primary bg-opacity-10 border border-primary">
+          <h3 id="stat-total-reservas">-</h3>
+          <p>Total Reservas</p>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="stat-box bg-success bg-opacity-10 border border-success">
+          <h3 id="stat-ingresos-totales">-</h3>
+          <p>Ingresos Totales</p>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="stat-box bg-info bg-opacity-10 border border-info">
+          <h3 id="stat-canchas-activas">-</h3>
+          <p>Canchas Activas</p>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="stat-box bg-warning bg-opacity-10 border border-warning">
+          <h3 id="stat-clientes-activos">-</h3>
+          <p>Clientes Activos</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Gráficos principales -->
+    <div class="row mb-4">
+      <div class="col-md-6">
+        <div class="card chart-card">
+          <div class="card-body">
+            <h5 class="card-title">🏆 Ranking de Canchas (Más Utilizadas)</h5>
+            <canvas id="chart-ranking"></canvas>
+            <div id="ranking-msg" class="mt-2 text-muted small"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-6">
+        <div class="card chart-card">
+          <div class="card-body">
+            <div class="report-card-header mb-2">
+              <div class="report-title-row">
+                <h5 class="card-title mb-0">📈 Uso Mensual de Canchas</h5>
+              </div>
+              <div class="report-controls-row">
+                <label for="year-select" class="form-label small mb-0">Año:</label>
+                <select id="year-select" class="form-select form-select-sm" style="width:100px"></select>
+              </div>
+            </div>
+            <canvas id="chart-uso"></canvas>
+            <div id="uso-msg" class="mt-2 text-muted small"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Gráficos adicionales -->
+    <div class="row mb-4">
+      <div class="col-md-6">
+        <div class="card chart-card">
+          <div class="card-body">
+            <div class="report-card-header mb-2">
+              <div class="report-title-row">
+                <h5 class="card-title mb-0">💰 Ingresos Mensuales</h5>
+              </div>
+              <div class="report-controls-row">
+                <label for="year-select-ingresos" class="form-label small mb-0">Año:</label>
+                <select id="year-select-ingresos" class="form-select form-select-sm" style="width:100px"></select>
+              </div>
+            </div>
+            <canvas id="chart-ingresos"></canvas>
+            <div id="ingresos-msg" class="mt-2 text-muted small"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-6">
+        <div class="card chart-card">
+          <div class="card-body">
+            <h5 class="card-title">⚽ Deportes Más Populares</h5>
+            <canvas id="chart-deportes"></canvas>
+            <div id="deportes-msg" class="mt-2 text-muted small"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row mb-4">
+      <div class="col-md-6">
+        <div class="card chart-card">
+          <div class="card-body">
+            <div class="report-card-header mb-2">
+              <div class="report-title-row">
+                <h5 class="card-title mb-0">👤 Reservas por Cliente</h5>
+              </div>
+              <div class="report-controls-row">
+                <select id="cliente-select" class="form-select form-select-sm"></select>
+              </div>
+            </div>
+            <canvas id="chart-reservas-cliente"></canvas>
+            <div id="cliente-list" class="mt-2 small text-muted"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-6">
+        <div class="card chart-card">
+          <div class="card-body">
+            <div class="report-card-header mb-2">
+              <div class="report-title-row">
+                <h5 class="card-title mb-0">📅 Reservas por Cancha (Período)</h5>
+              </div>
+            </div>
+            <div class="report-toolbar mb-3">
+              <div class="d-flex align-items-center gap-2 flex-wrap">
+                <select id="cancha-select" class="form-select form-select-sm" style="width:160px"></select>
+                <label for="desde" class="form-label small mb-0">Desde:</label>
+                <input id="desde" type="date" class="form-control form-control-sm" style="width:140px">
+                <label for="hasta" class="form-label small mb-0">Hasta:</label>
+                <input id="hasta" type="date" class="form-control form-control-sm" style="width:140px">
+                <button id="btn-load-cancha" class="btn btn-sm btn-primary">Cargar</button>
+              </div>
+            </div>
+            <canvas id="chart-reservas-cancha"></canvas>
+            <div id="cancha-list" class="mt-2 small text-muted"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+    <script>
+      const API_RANKING = '/api/reportes/ranking_canchas';
+      const API_USO = '/api/reportes/uso_mensual';
+      const API_INGRESOS = '/api/reportes/ingresos_mensuales';
+      const API_DEPORTES = '/api/reportes/deportes_populares';
+
+      let rankingChart = null;
+      let usoChart = null;
+      let ingresosChart = null;
+      let deportesChart = null;
+      let clienteChart = null;
+      let canchaChart = null;
+
+      async function fetchJson(url) {
+        try {
+          const res = await fetch(url);
+          if(!res.ok) throw new Error('Fetch failed');
+          return await res.json();
+        } catch (e) {
+          console.error('Error fetching:', e);
+          return null;
+        }
+      }
+
+      // Cargar estadísticas generales
+      async function loadStats() {
+        try {
+          const [reservas, canchas, clientes] = await Promise.all([
+            fetchJson('/api/reservas'),
+            fetchJson('/api/canchas'),
+            fetchJson('/api/clientes')
+          ]);
+
+          document.getElementById('stat-total-reservas').textContent = 
+            reservas?.length || 0;
+          
+          const ingresos = reservas?.reduce((sum, r) => sum + parseFloat(r.precio_total || 0), 0) || 0;
+          document.getElementById('stat-ingresos-totales').textContent = 
+            '$' + ingresos.toFixed(2);
+          
+          document.getElementById('stat-canchas-activas').textContent = 
+            canchas?.filter(c => c.activa).length || 0;
+          
+          document.getElementById('stat-clientes-activos').textContent = 
+            clientes?.filter(c => c.activo).length || 0;
+        } catch (e) {
+          console.error('Error loading stats:', e);
+        }
+      }
+
+      // Gráfico de ranking de canchas
+      async function loadRanking(){
+        const data = await fetchJson(API_RANKING);
+        const msg = document.getElementById('ranking-msg');
+        const ctx = document.getElementById('chart-ranking').getContext('2d');
+        if(!data || !data.ranking || data.ranking.length===0){
+          msg.textContent = 'No hay datos de reservas para generar el ranking.';
+          if(rankingChart) rankingChart.destroy();
+          return;
+        }
+        msg.textContent = '';
+        const labels = data.ranking.map(r => r.nombre);
+        const values = data.ranking.map(r => r.reservas_count);
+        
+        if(rankingChart) rankingChart.destroy();
+        rankingChart = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: labels,
+            datasets: [{
+              label: 'Reservas',
+              data: values,
+              backgroundColor: 'rgba(54, 162, 235, 0.7)',
+              borderColor: 'rgba(54, 162, 235, 1)',
+              borderWidth: 1
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins: { 
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: function(context) {
+                    return 'Reservas: ' + context.parsed.y;
+                  }
+                }
+              }
+            },
+            scales: { 
+              y: { 
+                beginAtZero: true,
+                ticks: { precision: 0 }
+              } 
+            }
+          }
+        });
+      }
+
+      // Gráfico de uso mensual
+      async function loadUso(year){
+        const q = year ? '?year=' + year : '';
+        const data = await fetchJson(API_USO + q);
+        const msg = document.getElementById('uso-msg');
+        const ctx = document.getElementById('chart-uso').getContext('2d');
+        if(!data || !data.uso_mensual || data.uso_mensual.length===0){
+          msg.textContent = 'No hay datos de uso para el año seleccionado.';
+          if(usoChart) usoChart.destroy();
+          return;
+        }
+        msg.textContent = '';
+        const labels = data.uso_mensual.map(r => r.month);
+        const values = data.uso_mensual.map(r => r.count);
+        
+        if(usoChart) usoChart.destroy();
+        usoChart = new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels: labels,
+            datasets: [{
+              label: 'Reservas por mes',
+              data: values,
+              borderColor: 'rgba(255,99,132,0.8)',
+              backgroundColor: 'rgba(255,99,132,0.2)',
+              tension: 0.3,
+              fill: true,
+              pointRadius: 4,
+              pointHoverRadius: 6
+            }]
+          },
+          options: { 
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins: { legend: { display: false } },
+            scales: {
+              y: {
+                beginAtZero: true,
+                ticks: { precision: 0 }
+              }
+            }
+          }
+        });
+      }
+
+      // Gráfico de ingresos mensuales
+      async function loadIngresos(year){
+        const q = year ? '?year=' + year : '';
+        const data = await fetchJson(API_INGRESOS + q);
+        const msg = document.getElementById('ingresos-msg');
+        const ctx = document.getElementById('chart-ingresos').getContext('2d');
+        if(!data || !data.ingresos_mensuales || data.ingresos_mensuales.length===0){
+          msg.textContent = 'No hay datos de ingresos para el año seleccionado.';
+          if(ingresosChart) ingresosChart.destroy();
+          return;
+        }
+        msg.textContent = '';
+        const labels = data.ingresos_mensuales.map(r => r.month);
+        const values = data.ingresos_mensuales.map(r => r.ingresos);
+        
+        if(ingresosChart) ingresosChart.destroy();
+        ingresosChart = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: labels,
+            datasets: [{
+              label: 'Ingresos ($)',
+              data: values,
+              backgroundColor: 'rgba(75, 192, 192, 0.6)',
+              borderColor: 'rgba(75, 192, 192, 1)',
+              borderWidth: 1
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins: { 
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: function(context) {
+                    return '$' + context.parsed.y.toFixed(2);
+                  }
+                }
+              }
+            },
+            scales: { 
+              y: { 
+                beginAtZero: true,
+                ticks: {
+                  callback: function(value) {
+                    return '$' + value;
+                  }
+                }
+              } 
+            }
+          }
+        });
+      }
+
+      // Gráfico de deportes populares
+      async function loadDeportes(){
+        const data = await fetchJson(API_DEPORTES);
+        const msg = document.getElementById('deportes-msg');
+        const ctx = document.getElementById('chart-deportes').getContext('2d');
+        if(!data || !data.deportes || data.deportes.length===0){
+          msg.textContent = 'No hay datos de deportes.';
+          if(deportesChart) deportesChart.destroy();
+          return;
+        }
+        msg.textContent = '';
+        const labels = data.deportes.map(r => r.deporte);
+        const values = data.deportes.map(r => r.count);
+        
+        const colors = [
+          'rgba(255, 99, 132, 0.7)',
+          'rgba(54, 162, 235, 0.7)',
+          'rgba(255, 206, 86, 0.7)',
+          'rgba(75, 192, 192, 0.7)',
+          'rgba(153, 102, 255, 0.7)',
+          'rgba(255, 159, 64, 0.7)'
+        ];
+        
+        if(deportesChart) deportesChart.destroy();
+        deportesChart = new Chart(ctx, {
+          type: 'doughnut',
+          data: {
+            labels: labels,
+            datasets: [{
+              data: values,
+              backgroundColor: colors.slice(0, values.length),
+              borderWidth: 2,
+              borderColor: '#fff'
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins: {
+              legend: {
+                position: 'bottom',
+                labels: {
+                  padding: 15,
+                  font: { size: 12 }
+                }
+              },
+              tooltip: {
+                callbacks: {
+                  label: function(context) {
+                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                    const percentage = ((context.parsed / total) * 100).toFixed(1);
+                    return context.label + ': ' + context.parsed + ' (' + percentage + '%)';
+                  }
+                }
+              }
+            }
+          }
+        });
+      }
+
+      function populateYearSelect(){
+        const selects = ['year-select', 'year-select-ingresos'];
+        const current = new Date().getFullYear();
+        
+        selects.forEach(selectId => {
+          const sel = document.getElementById(selectId);
+          for(let y = current; y >= current-4; y--){
+            const opt = document.createElement('option');
+            opt.value = y;
+            opt.text = y;
+            sel.appendChild(opt);
+          }
+          sel.value = current;
+        });
+        
+        document.getElementById('year-select').addEventListener('change', (e) => loadUso(e.target.value));
+        document.getElementById('year-select-ingresos').addEventListener('change', (e) => loadIngresos(e.target.value));
+      }
+
+      // --- Reservas por cliente ---
+      async function initReservasPorCliente(){
+        const sel = document.getElementById('cliente-select');
+        sel.innerHTML = '<option value="">Seleccionar cliente...</option>';
+        const clients = await fetchJson('/api/clientes') || [];
+        clients.forEach(c => {
+          const opt = document.createElement('option');
+          opt.value = c.id_cliente;
+          opt.text = `${c.nombre} ${c.apellido}`;
+          sel.appendChild(opt);
+        });
+        sel.addEventListener('change', ()=> loadReservasPorCliente(sel.value));
+      }
+
+      async function loadReservasPorCliente(id_cliente){
+        const placeholder = document.getElementById('cliente-list');
+        const ctx = document.getElementById('chart-reservas-cliente').getContext('2d');
+        if(!id_cliente){
+          placeholder.textContent = 'Seleccione un cliente para ver sus reservas.';
+          if(clienteChart) clienteChart.destroy();
+          return;
+        }
+        const data = await fetchJson(`/api/reportes/reservas_por_cliente?id_cliente=${id_cliente}`);
+        if(!data || !data.reservas || data.reservas.length === 0){
+          placeholder.textContent = 'No hay reservas para este cliente.';
+          if(clienteChart) clienteChart.destroy();
+          return;
+        }
+        // aggregate by month
+        const counts = {};
+        data.reservas.forEach(r => {
+          const m = r.fecha_reserva ? r.fecha_reserva.slice(0,7) : 'unknown';
+          counts[m] = (counts[m]||0) + 1;
+        });
+        const labels = Object.keys(counts).sort();
+        const values = labels.map(l => counts[l]);
+        
+        if(clienteChart) clienteChart.destroy();
+        clienteChart = new Chart(ctx, {
+          type:'bar',
+          data:{
+            labels,
+            datasets:[{
+              label:'Reservas',
+              data:values,
+              backgroundColor:'rgba(75,192,192,0.6)',
+              borderColor:'rgba(75,192,192,1)',
+              borderWidth: 1
+            }]
+          },
+          options:{
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins:{ legend:{ display:false } },
+            scales:{ y:{ beginAtZero:true, ticks: { precision:0 } } }
+          }
+        });
+        
+        // list recent reservations (limit to 5)
+        const recentReservas = data.reservas.slice(0, 5);
+        const listHtml = recentReservas.map(r =>
+          `${r.fecha_reserva} ${r.hora_inicio}-${r.hora_fin} (${r.cancha_nombre || 'Cancha #' + r.id_cancha})`
+        ).join('<br>');
+        placeholder.innerHTML = '<strong>Últimas reservas:</strong><br>' + (listHtml || 'Sin reservas');
+      }
+
+      // --- Reservas por cancha en periodo ---
+      async function initReservasPorCancha(){
+        const sel = document.getElementById('cancha-select');
+        sel.innerHTML = '<option value="">Seleccionar cancha...</option>';
+        const canchas = await fetchJson('/api/canchas') || [];
+        canchas.forEach(c => {
+          const opt = document.createElement('option');
+          opt.value = c.id_cancha;
+          opt.text = c.nombre;
+          sel.appendChild(opt);
+        });
+        
+        // set default date range: last 30 days
+        const hoy = new Date();
+        const hastaInput = document.getElementById('hasta');
+        const desdeInput = document.getElementById('desde');
+        function fmtDate(d){ return d.toISOString().slice(0,10); }
+        hastaInput.value = fmtDate(hoy);
+        const desdeDefault = new Date(hoy.getTime() - (30*24*60*60*1000));
+        desdeInput.value = fmtDate(desdeDefault);
+
+        // if there is at least one cancha, preselect the first
+        if(canchas.length>0){ sel.value = canchas[0].id_cancha; }
+
+        document.getElementById('btn-load-cancha').addEventListener('click', async ()=>{
+          const id = document.getElementById('cancha-select').value;
+          const desde = document.getElementById('desde').value;
+          const hasta = document.getElementById('hasta').value;
+          const placeholder = document.getElementById('cancha-list');
+          
+          if(!id){
+            placeholder.textContent = 'Seleccione una cancha para cargar el reporte.';
+            return;
+          }
+          if(desde && hasta && desde > hasta){
+            placeholder.textContent = 'El rango de fechas es inválido.';
+            return;
+          }
+          placeholder.textContent = 'Cargando...';
+          await loadReservasPorCancha(id, desde, hasta);
+        });
+
+        // load automatically for the preselected cancha
+        if(sel.value){ document.getElementById('btn-load-cancha').click(); }
+      }
+
+      async function loadReservasPorCancha(id_cancha, desde, hasta){
+        const placeholder = document.getElementById('cancha-list');
+        const ctx = document.getElementById('chart-reservas-cancha').getContext('2d');
+        if(!id_cancha){
+          placeholder.textContent = 'Seleccione una cancha y rango de fechas.';
+          if(canchaChart) canchaChart.destroy();
+          return;
+        }
+        
+        let q = `?id_cancha=${id_cancha}`;
+        if(desde) q += `&desde=${desde}`;
+        if(hasta) q += `&hasta=${hasta}`;
+        
+        const data = await fetchJson('/api/reportes/reservas_por_cancha' + q);
+        if(!data || !data.reservas || data.reservas.length===0){
+          placeholder.textContent = 'No hay reservas en el periodo seleccionado.';
+          if(canchaChart) canchaChart.destroy();
+          return;
+        }
+        
+        // aggregate by date
+        const counts = {};
+        data.reservas.forEach(r => {
+          const d = r.fecha_reserva || 'unknown';
+          counts[d] = (counts[d]||0) + 1;
+        });
+        const labels = Object.keys(counts).sort();
+        const values = labels.map(l => counts[l]);
+        
+        if(canchaChart) canchaChart.destroy();
+        canchaChart = new Chart(ctx, {
+          type:'line',
+          data:{
+            labels,
+            datasets:[{
+              label:'Reservas',
+              data:values,
+              borderColor:'rgba(54,162,235,0.9)',
+              backgroundColor:'rgba(54,162,235,0.2)',
+              fill:true,
+              tension: 0.3,
+              pointRadius: 4,
+              pointHoverRadius: 6
+            }]
+          },
+          options:{
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins:{ legend:{ display:false } },
+            scales:{ y:{ beginAtZero:true, ticks: { precision:0 } } }
+          }
+        });
+        
+        // list reservations (limit to 10)
+        const rows = data.reservas.slice(0, 10).map(r =>
+          `${r.fecha_reserva} ${r.hora_inicio}-${r.hora_fin} — ${r.cliente || 'Cliente #' + r.id_cliente} ($${r.precio_total || '0'})`
+        ).join('<br>');
+        placeholder.innerHTML = '<strong>Reservas recientes:</strong><br>' + rows;
+      }
+
+      document.addEventListener('DOMContentLoaded', () => {
+        loadStats();
+        populateYearSelect();
+        loadRanking();
+        loadUso(document.getElementById('year-select').value);
+        loadIngresos(document.getElementById('year-select-ingresos').value);
+        loadDeportes();
+        initReservasPorCliente();
+        initReservasPorCancha();
+      });
+    </script>
+{% endblock %}
+

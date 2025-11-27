@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+
+{% block title %}Consultar Reservas{% endblock %}
+
+{% block content %}
+  <div class="container mt-4">
+    <div class="row">
+      <div class="col-12">
+        <div class="hero">
+          <h2>Consultar Reservas</h2>
+          <p>Busque reservas por fecha o por nombre de cliente</p>
+        </div>
+
+        <div class="card">
+          <div class="card-body">
+            <h5 class="card-title mb-4">Filtros de búsqueda</h5>
+            
+            <!-- Filtros -->
+            <div class="row g-3 mb-4">
+              <div class="col-md-4">
+                <label class="form-label">Buscar por fecha</label>
+                <input type="date" id="filtro-fecha" class="form-control">
+              </div>
+              
+              <div class="col-md-4">
+                <label class="form-label">Buscar por cliente (nombre o apellido)</label>
+                <input type="text" id="filtro-cliente" class="form-control" placeholder="Escriba nombre o apellido...">
+              </div>
+              
+              <div class="col-md-4">
+                <label class="form-label">Estado de la reserva</label>
+                <select id="filtro-estado" class="form-select">
+                  <option value="">Todos los estados</option>
+                  <option value="Pendiente">Pendiente</option>
+                  <option value="Pagado">Pagado</option>
+                  <option value="Finalizada">Finalizada</option>
+                  <option value="Cancelado">Cancelado</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="d-flex gap-2 mb-3">
+              <button id="btn-buscar" class="btn btn-primary">
+                <i class="bi bi-search"></i> Buscar
+              </button>
+              <button id="btn-limpiar" class="btn btn-outline-secondary">
+                <i class="bi bi-x-circle"></i> Limpiar filtros
+              </button>
+            </div>
+
+            <div id="mensaje-busqueda" class="alert alert-info" style="display:none;">
+              <i class="bi bi-info-circle"></i> Use los filtros de arriba para buscar reservas.
+            </div>
+          </div>
+        </div>
+
+        <!-- Resultados -->
+        <div class="card mt-4">
+          <div class="card-body">
+            <h5 class="card-title">Resultados de la búsqueda</h5>
+            <div id="loading" class="text-center py-4" style="display:none;">
+              <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Cargando...</span>
+              </div>
+            </div>
+            <div id="resultados-container"></div>
+          </div>
+        </div>
+
+        <!-- Próximas reservas (10 días) -->
+        <div class="card mt-4">
+          <div class="card-body">
+            <h5 class="card-title">
+              <i class="bi bi-calendar-week"></i> Próximas Reservas (10 días)
+            </h5>
+            <div id="loading-proximas" class="text-center py-4" style="display:none;">
+              <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Cargando...</span>
+              </div>
+            </div>
+            <div id="proximas-reservas-container"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/consultar_reservas.js') }}"></script>
+{% endblock %}

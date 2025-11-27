@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+
+{% block title %}Panel - Reservas{% endblock %}
+
+{% block content %}
+  <div class="py-4">
+    <div class="d-flex align-items-center justify-content-between mb-4">
+      <h1 class="mb-0">Panel de Administración</h1>
+      <a href="/" class="btn btn-outline-secondary">Volver a la API</a>
+    </div>
+
+    <div class="row">
+      <div class="col-md-6">
+        <div class="card mb-3 p-3">
+          <h5 class="mb-3">Accesos rápidos</h5>
+          <div class="list-group">
+            <a class="list-group-item list-group-item-action" href="/ui/clientes">Clientes</a>
+            <a class="list-group-item list-group-item-action" href="/ui/canchas">Canchas</a>
+            <a class="list-group-item list-group-item-action" href="/ui/deportes">Deportes</a>
+            <a class="list-group-item list-group-item-action" href="/ui/reservar">Reservar cancha</a>
+            <a class="list-group-item list-group-item-action" href="/ui/reportes">Reportes</a>
+            <a class="list-group-item list-group-item-action" href="/ui/pagos">Pagos</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-6">
+        <div class="card p-3 mb-3">
+          <h5 class="mb-3">Información</h5>
+          <p class="small text-muted">Desde aquí puedes navegar a las interfaces de gestión. Si alguna página no carga, revisa que el servidor esté corriendo y prueba recargando.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}
